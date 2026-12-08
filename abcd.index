@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>這裡好難 GO！</title>
+<style>
+:root{
+  --bg:#f4f6f3;--card:#ffffff;--ink:#1f2a24;--mute:#5d6b63;--line:#d9e0da;
+  --brand:#0f7a5a;--brand-ink:#ffffff;--ok:#1b8a4b;--pend:#b7791f;--exp:#a23b3b;
+  --ok-bg:#e3f4e9;--pend-bg:#fbf0d9;--exp-bg:#f7e1e1;--map:#eef3ee;--acc:#2b6cb0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121815;--card:#1b231f;--ink:#e6efe9;--mute:#9db0a5;--line:#2c3a33;
+    --brand:#3fbf94;--brand-ink:#08201a;--ok:#5ad08a;--pend:#e5b45a;--exp:#ee8b8b;
+    --ok-bg:#183626;--pend-bg:#3a2f14;--exp-bg:#3d1f1f;--map:#17201b;--acc:#7db4ee;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121815;--card:#1b231f;--ink:#e6efe9;--mute:#9db0a5;--line:#2c3a33;
+  --brand:#3fbf94;--brand-ink:#08201a;--ok:#5ad08a;--pend:#e5b45a;--exp:#ee8b8b;
+  --ok-bg:#183626;--pend-bg:#3a2f14;--exp-bg:#3d1f1f;--map:#17201b;--acc:#7db4ee;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}
+h3{margin:12px 0 6px;font-size:16px}
+.sub{color:var(--mute);margin:2px 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:9px 12px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer;font:inherit}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--brand)}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#mapbox{position:relative;height:600px;border-radius:12px;overflow:hidden;background:#cfd8d2;border:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
+@media(max-width:900px){#mapbox{height:58vh;min-height:380px}}
+#tiles,#ov,#mk{position:absolute;inset:0}
+#tiles img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+#ov{pointer-events:none;width:100%;height:100%}
+#ov .hit{pointer-events:stroke;cursor:pointer}
+.nd{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;border:3px solid #fff;background:var(--card);font-size:18px;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.5);padding:0}
+.nd.cur{border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,122,90,.4)}
+.nd.to{border-color:var(--acc)}
+.nl{position:absolute;transform:translate(-50%,0);margin-top:22px;font:600 12px/1.2 system-ui;background:rgba(255,255,255,.88);color:#1f2a24;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.ctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:10}
+.ctl button,.lay button{height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 20px system-ui;cursor:pointer}
+.ctl #fit{padding:0 8px;font-size:13px;white-space:nowrap}
+.lay{position:absolute;left:10px;top:10px;z-index:10;display:flex;gap:6px}
+.lay button{padding:0 12px;font:600 14px system-ui}
+.lay button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+#attr{position:absolute;left:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#222;padding:1px 6px;border-radius:6px;z-index:10}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px;align-items:center}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.ok{background:var(--ok-bg);color:var(--ok)}.pend{background:var(--pend-bg);color:var(--pend)}.exp{background:var(--exp-bg);color:var(--exp)}
+.tabs{display:flex;gap:2px;margin-bottom:10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;color:var(--mute);padding:10px;cursor:pointer;font:inherit;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--brand);font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.btn{display:inline-block;background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:10px 14px;min-height:42px;cursor:pointer;font:inherit;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.rate button{padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.scene{background:var(--map);border:1px dashed var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.note{font-size:13px;color:var(--mute)}
+.msg{padding:8px 10px;border-radius:8px;margin:8px 0;font-size:14px}
+.msg.good{background:var(--ok-bg);color:var(--ok)}.msg.bad{background:var(--exp-bg);color:var(--exp)}.msg.info{background:var(--pend-bg);color:var(--pend)}
+.warn{border:1px dashed var(--pend);background:var(--pend-bg);color:var(--pend);padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px;max-width:100%}
+.badge{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:2px;background:var(--map)}
+canvas{width:100%;max-width:340px;border-radius:12px;display:block;margin:8px 0}
+.foot{font-size:12px;color:var(--mute);margin-top:14px}
+.banner{background:var(--pend-bg);color:var(--pend);padding:8px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>這裡好難 GO！</h1>
+      <p class="sub" style="margin:2px 0 0">找得到、走得過的路，一起探出來。示範區：北教大到大安森林公園。</p>
+    </div>
+    <div>
+      <div class="note" style="margin-bottom:4px">這次的移動方式（隨時可換，不是身分）</div>
+      <div class="seg" id="modes"></div>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="grid">
+    <section>
+      <div id="mapbox" aria-label="真實地圖">
+        <div id="tiles"></div><svg id="ov"></svg><div id="mk"></div>
+        <div class="lay"><button id="l-osm" aria-pressed="true">地圖</button><button id="l-sat" aria-pressed="false">衛星</button></div>
+        <div class="ctl"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="fit" aria-label="回到全區">全區</button></div>
+        <div id="attr">© OpenStreetMap 貢獻者</div>
+      </div>
+      <div class="legend">
+        <span class="chip ok">✓ 近期已驗證</span><span class="chip pend">？ 快過期</span><span class="chip exp">⌛ 需要驗證</span>
+        <span>🚧 施工阻斷　↔ 狹窄　（路段以直線示意）</span>
+      </div>
+      <div class="legend"><span id="clock"></span>
+        <button class="btn ghost sm" data-act="pause" id="pause">暫停時間</button>
+        <button class="btn ghost sm" data-act="skipday">快轉一天</button>
+      </div>
+      <div class="note" style="margin-top:6px">地點是真實的；路況（暢通、狹窄、施工）是遊戲模擬資料，會隨時間變動。顏色依你目前的移動方式判斷。</div>
+    </section>
+    <section class="card">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="panel"></div>
+    </section>
+  </div>
+  <p class="foot">示範用原型：路況為虛構模擬，不會讀取你的定位。實際使用時，未驗證或已過期的資訊不能視為安全通行保證，請自行評估現場後再前往。底圖 © OpenStreetMap 貢獻者、Esri。</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- 真實地點與路段 ---------- */
+var NODES={
+ p1:{n:"北教大",e:"🎓",lat:25.0231766,lon:121.5457687,full:"國立臺北教育大學"},
+ p2:{n:"胖肚肚燒肉",e:"🍖",lat:25.0252,lon:121.5437,full:"胖肚肚燒肉（復興南路二段156號）"},
+ p3:{n:"科技大樓站",e:"🚇",lat:25.0260,lon:121.5434,full:"捷運科技大樓站"},
+ p4:{n:"台北科技大樓",e:"🏢",lat:25.0263,lon:121.5438,full:"台北科技大樓"},
+ p5:{n:"Ling Day Sofa",e:"☕",lat:25.0264,lon:121.5424,full:"Ling Day Sofa（和平東路二段175巷）"},
+ p6:{n:"雙月食品社",e:"🍜",lat:25.0262,lon:121.5398,full:"雙月食品社（和平東路二段52號）"},
+ p7:{n:"公園入口",e:"🚪",lat:25.0264,lon:121.5383,full:"和平東路／建國南路口 公園入口"},
+ p8:{n:"建國南路高架",e:"🛣️",lat:25.0275,lon:121.5391,full:"建國南路高架"},
+ p9:{n:"2J CAFE",e:"☕",lat:25.0299,lon:121.5396,full:"2J CAFE（建國南路二段79巷）"},
+ p10:{n:"青山日和",e:"🥘",lat:25.0318,lon:121.5394,full:"青山日和 CAFÉ（建國南路二段37號）"},
+ p11:{n:"大安森林公園",e:"🌳",lat:25.0296587,lon:121.5362867,full:"大安森林公園"},
+ p12:{n:"大安公園站",e:"🚇",lat:25.0332,lon:121.5352,full:"捷運大安森林公園站"}
+};
+var EDGES={e1:["p1","p2"],e2:["p2","p3"],e3:["p3","p4"],e4:["p1","p3"],e5:["p3","p5"],e6:["p4","p5"],e7:["p5","p6"],
+ e8:["p6","p7"],e9:["p7","p8"],e10:["p7","p11"],e11:["p8","p9"],e12:["p9","p10"],e13:["p10","p12"],e14:["p11","p12"],e15:["p9","p11"]};
+var STATES=["暢通","狹窄可通過","施工阻斷"];
+var CLUES={"暢通":["人行道平整，寬度約 2 公尺，沒有障礙物。","路面平坦，轉角有緩坡，一路順暢。"],
+ "狹窄可通過":["路旁被機車停放占用，只剩約 80 公分寬。","人行道被招牌擠窄一小段，要小心通過。"],
+ "施工阻斷":["整段人行道被施工圍籬封起，要繞路才過得去。","路面開挖，圍籬擋住整條通道。"]};
+var THEMES={
+ park:{n:"大安綠肺行者",e:"🌳",title:"北教大到公園",stops:["p1","p3","p5","p6","p7","p11"],desc:"從北教大出發，沿和平東路走進大安森林公園。"},
+ cafe:{n:"咖啡探路者",e:"☕",title:"公園旁咖啡散步",stops:["p5","p6","p7","p8","p9","p10"],desc:"從 Ling Day Sofa 出發，一路走到青山日和，順路逛咖啡。"},
+ loop:{n:"公園一圈達人",e:"🔄",title:"公園外圍一圈",stops:["p7","p11","p9","p10","p12"],desc:"從公園入口進園、經東側咖啡店，走到捷運大安森林公園站。"}
+};
+var MODES={walk:"🚶 步行",wheel:"♿ 輪行",stroller:"🛒 推車／行李"};
+var BUDDIES=[{id:"an",n:"小安",m:"wheel",e:"♿"},{id:"de",n:"阿德",m:"walk",e:"🚶"},{id:"ml",n:"美玲",m:"stroller",e:"🛒"}];
+var OPEN_PARTIES=[{n:"週六早晨・公園咖啡散步團",who:"小安（輪行）＋阿德（步行）",buddies:["an","de"]},
+                  {n:"下班後・北教大到公園團",who:"美玲（推車）",buddies:["ml"]}];
+var COUPONS=[{id:"c1",n:"☕ 合作咖啡店・飲品折 10 元",cost:60},{id:"c2",n:"🍜 合作餐廳・小菜加一份",cost:80},
+             {id:"c3",n:"🥘 公園旁輕食・9 折",cost:100},{id:"c4",n:"🚲 YouBike 騎乘折抵 10 元",cost:50}];
+var LEVELS=[[0,"新手探路"],[5,"街區探路"],[15,"城市探路"],[30,"探路達人"]];
+var KEY="hardgo-v3";
+var LAYERS={osm:{u:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",a:"© OpenStreetMap 貢獻者"},
+            sat:{u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",a:"影像 © Esri 及其資料提供者"}};
+var ROUTE_URL="https://routing.openstreetmap.de/routed-foot/route/v1/foot/121.5457687,25.0231766;121.5362867,25.0296587?overview=full&geometries=geojson";
+
+/* ---------- 狀態 ---------- */
+var S,bgRoute=[];
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function bucket(m){return m==="walk"?"walk":"wheel";}
+function edgeId(a,b){var f=null;Object.keys(EDGES).forEach(function(k){var e=EDGES[k];if((e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))f=k;});return f;}
+function themeLegs(id){var st=THEMES[id].stops,o=[];for(var i=0;i<st.length-1;i++)o.push(edgeId(st[i],st[i+1]));return o;}
+function hav(a,b){var R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*6371000*Math.asin(Math.sqrt(x));}
+function edgeLen(k){var e=EDGES[k],a=NODES[e[0]],b=NODES[e[1]];return hav([a.lat,a.lon],[b.lat,b.lon]);}
+function fresh(h){
+  var s={hour:h||0,paused:false,mode:"walk",coins:0,legs:0,rejected:0,badges:[],themes:{},walk:null,party:[],
+    settings:{loc:"manual",trail:"none",name:"nick",showMode:"off"},redeemed:[],log:[],tab:"route",
+    route:{from:"p1",to:"p11"},sel:null,msg:null,share:null,shareOpen:false,edges:{}};
+  Object.keys(EDGES).forEach(function(k){
+    var r=Math.random(),t=r<.6?STATES[0]:r<.9?STATES[1]:STATES[2];
+    s.edges[k]={truth:t,shown:Math.random()<.85?t:rnd(STATES),last:s.hour-Math.floor(Math.random()*60),
+      lastWheel:s.hour-(Math.random()<.5?Math.floor(Math.random()*40):200),wheelN:Math.floor(Math.random()*5),walkN:Math.floor(Math.random()*9)};
+  });
+  Object.keys(THEMES).forEach(function(id){themeLegs(id).forEach(function(k){var e=s.edges[k];if(e.truth==="施工阻斷"){e.truth="狹窄可通過";e.shown="狹窄可通過";}});});
+  return s;
+}
+function load(){
+  S=fresh(0);
+  try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);
+    S=fresh(p.hour||0);["coins","legs","rejected","badges","themes","walk","party","settings","redeemed","log","mode"].forEach(function(k){if(p[k]!==undefined)S[k]=p[k];});}}catch(e){}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({hour:S.hour,coins:S.coins,legs:S.legs,rejected:S.rejected,badges:S.badges,themes:S.themes,walk:S.walk,party:S.party,settings:S.settings,redeemed:S.redeemed,log:S.log.slice(0,40),mode:S.mode}));}catch(e){}}
+function stat(k,b){var e=S.edges[k],age=S.hour-(b==="walk"?e.last:e.lastWheel);return age<=24?"ok":age<=48?"pend":"exp";}
+function cal(){var d=Math.floor(S.hour/24);return {month:Math.floor(d/30)+1,day:d%30+1,left:30-(d%30),hh:(8+S.hour)%24};}
+function TH(id){var c=cal(),t=S.themes[id];if(!t||t.m!==c.month){t=S.themes[id]={m:c.month,done:{}};}return t;}
+function themeDone(id){var t=TH(id);return themeLegs(id).filter(function(k){return t.done[k];}).length;}
+function level(){var l=LEVELS[0][1];LEVELS.forEach(function(x){if(S.legs>=x[0])l=x[1];});return l;}
+function eName(k){var e=EDGES[k];return NODES[e[0]].n+" ⇄ "+NODES[e[1]].n;}
+function addLog(t){S.log.unshift({h:S.hour,t:t});if(S.log.length>40)S.log.pop();}
+function advance(n){for(var i=0;i<n;i++){S.hour++;Object.keys(S.edges).forEach(function(k){var e=S.edges[k];if(Math.random()<.02)e.truth=rnd(STATES.filter(function(x){return x!==e.truth;}));});}}
+function gmapLink(a,b){var A=NODES[a],B=NODES[b];return "https://www.google.com/maps/dir/?api=1&origin="+A.lat+","+A.lon+"&destination="+B.lat+","+B.lon+"&travelmode=walking";}
+
+/* ---------- 路線規劃 ---------- */
+function plan(from,to,mode,ban){
+  if(from===to)return {err:"起點與終點相同"};
+  var b=bucket(mode),dist={},prev={},seen={};Object.keys(NODES).forEach(function(k){dist[k]=1e9;});dist[from]=0;
+  while(true){
+    var u=null;Object.keys(dist).forEach(function(k){if(!seen[k]&&(u===null||dist[k]<dist[u]))u=k;});
+    if(u===null||dist[u]>=1e9)break;seen[u]=1;if(u===to)break;
+    Object.keys(EDGES).forEach(function(k){
+      var e=EDGES[k];if(e.indexOf(u)<0||k===ban)return;var v=e[0]===u?e[1]:e[0],s=S.edges[k].shown,w=edgeLen(k)/100;
+      if(s==="施工阻斷")return;
+      if(s==="狹窄可通過")w+=mode==="walk"?.5:3;
+      if(stat(k,b)!=="ok")w+=1;
+      if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]={u:u,k:k};}
+    });
+  }
+  if(dist[to]>=1e9)return {err:"目前資料顯示沒有可通行的路線（相關路段施工阻斷）"};
+  var path=[to],edges=[],c=to;while(c!==from){edges.unshift(prev[c].k);c=prev[c].u;path.unshift(c);}
+  var okc=0,len=0;edges.forEach(function(k){if(stat(k,b)==="ok")okc++;len+=edgeLen(k);});
+  return {path:path,edges:edges,conf:Math.round(okc/edges.length*100),len:len};
+}
+
+/* ---------- 探路流程 ---------- */
+function startWalk(stops,theme){
+  var legs=[];for(var i=0;i<stops.length-1;i++)legs.push({from:stops[i],to:stops[i+1],k:edgeId(stops[i],stops[i+1])});
+  var idx=0;if(theme){var t=TH(theme);while(idx<legs.length&&t.done[legs[idx].k])idx++;}
+  if(idx>=legs.length){S.msg={c:"info",t:"這條主題本月已經走完了。下個月再來，或走別條。"};S.tab="theme";return;}
+  S.walk={legs:legs,idx:idx,theme:theme||null,arrived:false,min:false,ver:0,earned:0};S.msg=null;save();
+}
+function rate(r){
+  var w=S.walk,lg=w.legs[w.idx],e=S.edges[lg.k],b=bucket(S.mode),gap=stat(lg.k,b)!=="ok",match=(r===e.truth);
+  if(match){
+    var pts=10+(gap?10:0)+5*S.party.length;
+    S.coins+=pts;w.earned+=pts;w.ver++;S.legs++;
+    e.shown=r;e.last=S.hour;if(b==="wheel"){e.lastWheel=S.hour;e.wheelN++;}else e.walkN++;
+    S.party.forEach(function(id){var bd=BUDDIES.filter(function(x){return x.id===id;})[0];if(bucket(bd.m)==="wheel"){e.lastWheel=S.hour;e.wheelN++;}else e.walkN++;});
+    S.msg={c:"good",t:"✓ 已更新地圖，+"+pts+" 探路幣"+(gap?"（補上缺資料的路段，加成 +10）":"")+(S.party.length?"（同行加成 +"+5*S.party.length+"）":"")};
+    addLog("✓ "+eName(lg.k)+"："+r+"（+"+pts+"）");
+  }else{
+    S.rejected++;S.msg={c:"info",t:"與其他驗證結果不一致，這筆先列為待複核，不計探路幣，但這段仍算你走過。"};
+    addLog("？ "+eName(lg.k)+" 待複核");
+  }
+  if(w.theme)TH(w.theme).done[lg.k]=1;
+  w.chat=S.party.map(function(id){var bd=BUDDIES.filter(function(x){return x.id===id;})[0];
+    return bd.e+" "+bd.n+"："+({"暢通":"這段很順，繼續走～","狹窄可通過":"有點窄，我們慢慢來。","施工阻斷":"過不去，繞路吧！"})[e.shown];});
+  advance(1);w.idx++;w.arrived=false;w.scene=null;
+  if(w.idx>=w.legs.length)finishWalk();
+  save();
+}
+function finishWalk(){
+  var w=S.walk,txt="這趟探路完成：驗證 "+w.ver+" 段，共 +"+w.earned+" 探路幣。";
+  if(w.theme){
+    var T=THEMES[w.theme],done=themeDone(w.theme),all=themeLegs(w.theme).length;
+    if(done>=all){
+      var first=S.badges.indexOf(T.n)<0;if(first)S.badges.push(T.n);var bonus=first?60:30;S.coins+=bonus;
+      txt+=" 🎉 本月完成「"+T.title+"」"+(first?"，獲得「"+T.n+"」徽章":"，月度達人")+"，+"+bonus+" 探路幣！";
+      S.share={e:T.e,t:T.n,s:"本月走完「"+T.title+"」"};S.tab="me";addLog("🏅 "+T.n);
+    }else txt+=" 主題進度 "+done+"/"+all+"，可以之後接著走。";
+  }else S.share={e:"🧭",t:"探路完成",s:"驗證了 "+w.ver+" 段路"};
+  S.msg={c:"good",t:txt};S.walk=null;
+}
+
+/* ---------- 地圖引擎 ---------- */
+var TS=256,$=function(i){return document.getElementById(i);};
+var box=$("mapbox"),tilesEl=$("tiles"),ov=$("ov"),mk=$("mk");
+var V={lat:25.0275,lon:121.5410,z:16},layer="osm",W=800,H=600,tileMap={},plannedEdges=[];
+function wx(lon,z){return (lon+180)/360*TS*Math.pow(2,z);}
+function wy(lat,z){var s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*TS*Math.pow(2,z);}
+function lonOf(x,z){return x/(TS*Math.pow(2,z))*360-180;}
+function latOf(y,z){var n=Math.PI-2*Math.PI*y/(TS*Math.pow(2,z));return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)));}
+function toScr(lat,lon){return {x:wx(lon,V.z)-wx(V.lon,V.z)+W/2,y:wy(lat,V.z)-wy(V.lat,V.z)+H/2};}
+function fromScr(x,y){return {lat:latOf(wy(V.lat,V.z)+y-H/2,V.z),lon:lonOf(wx(V.lon,V.z)+x-W/2,V.z)};}
+function size(){W=box.clientWidth||800;H=box.clientHeight||600;}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+var COL=function(s){return {ok:css("--ok"),pend:css("--pend"),exp:css("--exp")}[s];};
+function drawTiles(){
+  var z=V.z,n=Math.pow(2,z),cx=wx(V.lon,z),cy=wy(V.lat,z),left=cx-W/2,top=cy-H/2,need={};
+  for(var x=Math.floor(left/TS);x<=Math.floor((left+W)/TS);x++)for(var y=Math.floor(top/TS);y<=Math.floor((top+H)/TS);y++){
+    if(y<0||y>=n)continue;var xx=((x%n)+n)%n,id=layer+"/"+z+"/"+xx+"/"+y+"@"+x;need[id]=1;var img=tileMap[id];
+    if(!img){img=document.createElement("img");img.alt="";img.draggable=false;img.onerror=function(){this.style.display="none";};
+      img.src=LAYERS[layer].u.replace("{z}",z).replace("{x}",xx).replace("{y}",y);tilesEl.appendChild(img);tileMap[id]=img;}
+    img.style.left=Math.round(x*TS-left)+"px";img.style.top=Math.round(y*TS-top)+"px";
+  }
+  Object.keys(tileMap).forEach(function(k){if(!need[k]){tileMap[k].remove();delete tileMap[k];}});
+}
+function drawOverlay(){
+  var b=bucket(S.mode),h="",cur=S.walk&&!S.walk.min?S.walk.legs[S.walk.idx]:null;
+  ov.setAttribute("viewBox","0 0 "+W+" "+H);
+  if(bgRoute.length){var d=bgRoute.map(function(p,i){var s=toScr(p[0],p[1]);return (i?"L":"M")+s.x.toFixed(1)+" "+s.y.toFixed(1);}).join(" ");
+    h+='<path d="'+d+'" fill="none" stroke="#fff" stroke-width="9" opacity=".6" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#555" stroke-width="3" stroke-dasharray="2 6" opacity=".75" stroke-linecap="round"/>';}
+  Object.keys(EDGES).forEach(function(k){
+    var e=EDGES[k],a=toScr(NODES[e[0]].lat,NODES[e[0]].lon),c=toScr(NODES[e[1]].lat,NODES[e[1]].lon),s=stat(k,b),sh=S.edges[k].shown,blk=sh==="施工阻斷";
+    if(plannedEdges.indexOf(k)>=0)h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+c.x+'" y2="'+c.y+'" stroke="'+css("--acc")+'" stroke-width="14" opacity=".35" stroke-linecap="round"/>';
+    if(cur&&cur.k===k)h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+c.x+'" y2="'+c.y+'" stroke="'+css("--brand")+'" stroke-width="15" opacity=".4" stroke-linecap="round"/>';
+    h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+c.x+'" y2="'+c.y+'" stroke="#fff" stroke-width="9" opacity=".7" stroke-linecap="round"/>';
+    h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+c.x+'" y2="'+c.y+'" stroke="'+COL(s)+'" stroke-width="'+(blk?4:6)+'" '+(blk?'stroke-dasharray="7 6"':'')+' stroke-linecap="round"/>';
+    h+='<text x="'+(a.x+c.x)/2+'" y="'+((a.y+c.y)/2-6)+'" text-anchor="middle" font-size="14">'+(blk?"🚧":sh==="狹窄可通過"?"↔":"")+'</text>';
+    h+='<line class="hit" data-act="edge" data-id="'+k+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+c.x+'" y2="'+c.y+'" stroke="transparent" stroke-width="22" role="button" aria-label="'+eName(k)+'"/>';
+  });
+  ov.innerHTML=h;
+}
+function drawNodes(){
+  var cur=S.walk&&!S.walk.min?S.walk.legs[S.walk.idx]:null,h="";
+  Object.keys(NODES).forEach(function(k){
+    var n=NODES[k],s=toScr(n.lat,n.lon),isCur=cur&&(cur.from===k||cur.to===k),isTo=S.tab==="route"&&(S.route.to===k||S.route.from===k);
+    h+='<button class="nd'+(isCur?" cur":"")+(isTo?" to":"")+'" data-act="node" data-id="'+k+'" style="left:'+s.x+'px;top:'+s.y+'px" aria-label="'+n.full+'">'+n.e+'</button>';
+    if(V.z>=17||isCur||isTo)h+='<span class="nl" style="left:'+s.x+'px;top:'+s.y+'px">'+n.n+'</span>';
+  });
+  mk.innerHTML=h;
+}
+function drawMap(){size();drawTiles();drawOverlay();drawNodes();}
+function setLayer(l){layer=l;$("l-osm").setAttribute("aria-pressed",l==="osm");$("l-sat").setAttribute("aria-pressed",l==="sat");$("attr").textContent=LAYERS[l].a;
+  Object.keys(tileMap).forEach(function(k){tileMap[k].remove();});tileMap={};drawMap();}
+function zoomAt(dz,sx,sy){
+  var nz=Math.max(14,Math.min(19,V.z+dz));if(nz===V.z)return;var p=fromScr(sx,sy);V.z=nz;
+  V.lon=lonOf(wx(p.lon,nz)-(sx-W/2),nz);V.lat=latOf(wy(p.lat,nz)-(sy-H/2),nz);drawMap();
+}
+function fit(pts,pad){
+  size();pad=pad||50;
+  for(var z=19;z>=14;z--){
+    var xs=pts.map(function(p){return wx(p[1],z);}),ys=pts.map(function(p){return wy(p[0],z);});
+    var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+    if(x1-x0<=W-2*pad&&y1-y0<=H-2*pad){V.z=z;V.lon=lonOf((x0+x1)/2,z);V.lat=latOf((y0+y1)/2,z);drawMap();return;}
+  }
+  V.z=14;drawMap();
+}
+function fitAll(){fit(Object.keys(NODES).map(function(k){return [NODES[k].lat,NODES[k].lon];}),56);}
+function focusNodes(ids){fit(ids.map(function(k){return [NODES[k].lat,NODES[k].lon];}),70);}
+var ptrs={},drag=null,pinch=null;
+box.addEventListener("pointerdown",function(e){
+  if(e.target.closest(".ctl,.lay,.nd,.hit"))return;
+  box.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};box.style.cursor="grabbing";
+  var ids=Object.keys(ptrs);if(ids.length===1)drag={x:e.clientX,y:e.clientY};
+  if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};drag=null;}
+});
+box.addEventListener("pointermove",function(e){
+  if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(ptrs);
+  if(ids.length===2&&pinch){var a=ptrs[ids[0]],b=ptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y),r=d/pinch.d,rc=box.getBoundingClientRect();
+    if(r>1.4||r<.7){zoomAt(r>1?1:-1,(a.x+b.x)/2-rc.left,(a.y+b.y)/2-rc.top);pinch.d=d;}return;}
+  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;V.lon=lonOf(wx(V.lon,V.z)-dx,V.z);V.lat=latOf(wy(V.lat,V.z)-dy,V.z);drag={x:e.clientX,y:e.clientY};drawMap();}
+});
+function up(e){delete ptrs[e.pointerId];if(Object.keys(ptrs).length<2)pinch=null;if(!Object.keys(ptrs).length){drag=null;box.style.cursor="grab";}}
+box.addEventListener("pointerup",up);box.addEventListener("pointercancel",up);
+var wl=0;box.addEventListener("wheel",function(e){e.preventDefault();var t=Date.now();if(t-wl<220)return;wl=t;var rc=box.getBoundingClientRect();zoomAt(e.deltaY<0?1:-1,e.clientX-rc.left,e.clientY-rc.top);},{passive:false});
+$("zin").onclick=function(){zoomAt(1,W/2,H/2);};$("zout").onclick=function(){zoomAt(-1,W/2,H/2);};$("fit").onclick=fitAll;
+$("l-osm").onclick=function(){setLayer("osm");};$("l-sat").onclick=function(){setLayer("sat");};
+window.addEventListener("resize",drawMap);
+function loadBgRoute(){
+  var c=new AbortController(),t=setTimeout(function(){c.abort();},9000);
+  fetch(ROUTE_URL,{signal:c.signal}).then(function(r){clearTimeout(t);return r.json();}).then(function(j){
+    var r=j.routes&&j.routes[0];if(r){bgRoute=r.geometry.coordinates.map(function(c){return [c[1],c[0]];});drawMap();}}).catch(function(){});
+}
+
+setInterval(function(){if(!S.paused){advance(1);drawStats();drawMap();}},4000);
+
+/* ---------- 面板 ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var ST={ok:{t:"近期已驗證",i:"✓"},pend:{t:"快過期",i:"？"},exp:{t:"需要驗證",i:"⌛"}};
+function chip(s){return '<span class="chip '+s+'">'+ST[s].i+" "+ST[s].t+"</span>";}
+var ago=function(h){var a=S.hour-h;return a<1?"剛剛":a>=150?"很久以前":a+" 小時前";};
+function fmtM(m){return m>=1000?(m/1000).toFixed(2)+" 公里":Math.round(m)+" 公尺";}
+function drawStats(){
+  var c=cal();
+  $("stats").innerHTML='<div class="stat"><span>探路幣</span><b>🪙 '+S.coins+'</b></div><div class="stat"><span>等級</span><b>'+level()+'</b></div>'+
+   '<div class="stat"><span>已驗證路段</span><b>'+S.legs+'</b></div><div class="stat"><span>本月剩餘</span><b>'+c.left+' 天</b></div><div class="stat"><span>徽章</span><b>'+S.badges.length+'</b></div>';
+  $("clock").textContent="🕒 第 "+c.month+" 個月 第 "+c.day+" 天 "+(c.hh<10?"0":"")+c.hh+":00";
+  $("pause").textContent=S.paused?"繼續時間":"暫停時間";
+  $("modes").innerHTML=Object.keys(MODES).map(function(k){return '<button data-act="mode" data-id="'+k+'" aria-pressed="'+(S.mode===k)+'">'+MODES[k]+'</button>';}).join("");
+  var T={route:"路線",theme:"主題探路",party:"同行",me:"我的"};
+  $("tabs").innerHTML=Object.keys(T).map(function(k){return '<button role="tab" data-act="tab" data-id="'+k+'" aria-selected="'+(S.tab===k)+'">'+T[k]+'</button>';}).join("");
+}
+function msgHtml(){return S.msg?'<div class="msg '+S.msg.c+'">'+esc(S.msg.t)+'</div>':"";}
+function nodeOpts(){return Object.keys(NODES).map(function(k){return '<option value="'+k+'">'+NODES[k].e+" "+NODES[k].full+"</option>";}).join("");}
+function panelWalk(){
+  var w=S.walk,lg=w.legs[w.idx],e=S.edges[lg.k],b=bucket(S.mode);
+  var h=msgHtml()+'<h3 style="margin-top:0">🧭 探路中'+(w.theme?'・'+THEMES[w.theme].title:'')+'</h3>'+
+   '<div class="note">第 '+(w.idx+1)+' / '+w.legs.length+' 段　已驗證 '+w.ver+' 段　本趟 +'+w.earned+' 🪙</div><div class="bar"><i style="width:'+(w.idx/w.legs.length*100)+'%"></i></div>';
+  if(w.chat&&w.chat.length&&!w.arrived)h+='<div class="note" style="margin-top:6px">'+w.chat.map(esc).join("<br>")+'</div>';
+  h+='<h3>'+NODES[lg.from].e+NODES[lg.from].n+' → '+NODES[lg.to].e+NODES[lg.to].n+'</h3>'+
+   '<div class="note">約 '+fmtM(edgeLen(lg.k))+'（直線）・地圖目前顯示：<b>'+e.shown+'</b>　'+chip(stat(lg.k,b))+'　預估 +'+(10+(stat(lg.k,b)!=="ok"?10:0)+5*S.party.length)+' 🪙</div>'+
+   '<div style="margin-top:6px"><a class="btn ghost sm" target="_blank" rel="noopener" href="'+gmapLink(lg.from,lg.to)+'">在 Google 地圖開啟這段</a></div>';
+  if(!w.arrived)h+='<p>走完這一段後按「我到了」。</p><button class="btn" data-act="arrive">我到了</button>';
+  else{
+    w.scene=w.scene||rnd(CLUES[e.truth]);
+    h+='<div class="scene">👀 現場所見（模擬）：'+esc(w.scene)+'</div><div><b>這段路對你來說？</b>（點一下就送出）</div>'+
+     '<div class="rate"><button data-act="rate" data-id="暢通">🟢 暢通</button><button data-act="rate" data-id="狹窄可通過">🟡 狹窄</button><button data-act="rate" data-id="施工阻斷">🔴 過不去</button></div>';
+  }
+  h+='<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="minimize">⏸ 暫停，稍後接續</button><button class="btn ghost" data-act="endwalk">結束探路</button></div><div class="note" style="margin-top:6px">隨時可以暫停，進度會保留。</div>';
+  return h;
+}
+function panelRoute(){
+  var b=bucket(S.mode),h=msgHtml();
+  if(S.sel){var k=S.sel,e=S.edges[k],ed=EDGES[k];
+    h+='<div class="msg info"><b>'+esc(eName(k))+'</b>（約 '+fmtM(edgeLen(k))+'）：'+e.shown+' '+chip(stat(k,b))+'<br>♿🛒 '+e.wheelN+' 人驗證過（最近 '+ago(e.lastWheel)+'）・🚶 '+e.walkN+' 人（最近 '+ago(e.last)+'）<br>'+
+      '<button class="btn sm" data-act="walkedge" data-id="'+k+'" style="margin-top:6px">去驗證這段 🪙</button> <a class="btn ghost sm" target="_blank" rel="noopener" href="'+gmapLink(ed[0],ed[1])+'">Google 地圖</a> <button class="btn ghost sm" data-act="clearsel">關閉</button></div>';}
+  h+='<div class="note" style="margin-bottom:6px">出發前先看一眼。目前以 <b>'+MODES[S.mode]+'</b> 的條件計算。也可以直接點地圖上的地點當終點。</div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>從 <select id="from">'+nodeOpts()+'</select></label><label>到 <select id="to">'+nodeOpts()+'</select></label></div>';
+  var r=plan(S.route.from,S.route.to,S.mode);plannedEdges=r.err?[]:r.edges;
+  if(r.err){h+='<div class="msg bad">'+r.err+'</div>';return h;}
+  h+='<div style="margin:10px 0"><b>建議路線：</b>'+r.path.map(function(k){return NODES[k].e+NODES[k].n;}).join(" → ")+'</div>'+
+   '<div class="note">直線距離合計約 '+fmtM(r.len)+'，實際走法請以地圖為準。</div>'+
+   '<div style="margin-top:6px"><b>路線可信度 '+r.conf+'%</b> <span class="note">（'+(b==="walk"?"依步行驗證":"依同條件的人驗證")+'）</span><div class="bar"><i style="width:'+r.conf+'%"></i></div></div>';
+  var stale=0;
+  r.edges.forEach(function(k){var e=S.edges[k],s=stat(k,b);if(s!=="ok")stale++;
+    h+='<div class="row"><span>'+esc(eName(k))+'：'+e.shown+'<br><span class="note">♿🛒 '+e.wheelN+' 人・🚶 '+e.walkN+' 人驗證過</span></span>'+chip(s)+'</div>';});
+  if(r.conf<100){
+    var worst=r.edges.slice().sort(function(a,c){var o={ok:0,pend:1,exp:2};return o[stat(c,b)]-o[stat(a,b)];})[0],alt=plan(S.route.from,S.route.to,S.mode,worst);
+    if(!alt.err&&alt.path.join()!==r.path.join())h+='<div class="msg info">🛟 備案路線（避開最不確定的「'+esc(eName(worst))+'」）：'+alt.path.map(function(k){return NODES[k].n;}).join(" → ")+'，可信度 '+alt.conf+'%</div>';
+  }
+  h+=stale?'<div class="note">有 '+stale+' 段需要驗證，走過去就能順手補上並賺探路幣。</div>':'<div class="msg good">沿途資料都在有效期內，放心出門。</div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="planwalk">🚶 照這條路線出發（邊走邊驗證）</button>'+
+     '<a class="btn ghost" target="_blank" rel="noopener" href="'+gmapLink(S.route.from,S.route.to)+'">在 Google 地圖開啟</a></div>';
+  return h;
+}
+function panelTheme(){
+  var c=cal(),h=msgHtml()+'<div class="note">在一個月內走完一條主題路線，就能拿到徽章。本月還剩 <b>'+c.left+'</b> 天，可以分次走完。</div>';
+  Object.keys(THEMES).forEach(function(id){var T=THEMES[id],n=themeLegs(id).length,d=themeDone(id),got=S.badges.indexOf(T.n)>=0;
+    h+='<div class="row" style="align-items:flex-start"><div><div><b>'+T.e+' '+T.title+'</b> '+(got?'<span class="chip ok">🏅 已獲得「'+T.n+'」</span>':'')+'</div>'+
+    '<div class="note">'+T.desc+'</div><div class="note">路線：'+T.stops.map(function(k){return NODES[k].n;}).join(" → ")+'</div>'+
+    '<div class="bar" style="width:180px"><i style="width:'+d/n*100+'%"></i></div><div class="note">本月進度 '+d+'/'+n+' 段</div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" data-act="theme" data-id="'+id+'">'+(d>0&&d<n?"接續":d>=n?"再走一次":"出發")+'</button><button class="btn ghost sm" data-act="showtheme" data-id="'+id+'">看地圖</button></div></div>';});
+  return h;
+}
+function panelParty(){
+  var h=msgHtml()+'<div class="note">約人一起走：有人同行比較有勇氣出門，每位夥伴還能讓每段多 +5 🪙。夥伴的移動條件也會一起驗證這段路。</div><h3>我的同行夥伴（最多 2 位）</h3>';
+  BUDDIES.forEach(function(bd){var on=S.party.indexOf(bd.id)>=0;
+    h+='<div class="row"><span>'+bd.e+' '+bd.n+' <span class="note">'+MODES[bd.m]+'</span></span><button class="btn '+(on?'':'ghost')+' sm" data-act="buddy" data-id="'+bd.id+'">'+(on?"✓ 同行中":"邀請")+'</button></div>';});
+  h+='<h3>邀請碼</h3><div class="note">把這組碼傳給朋友，對方輸入就能加入你的探路隊：<b>GO-'+(S.hour%900+100)+'-ROAD</b>（示範）</div><h3>附近正在揪人的探路隊</h3>';
+  OPEN_PARTIES.forEach(function(p,i){h+='<div class="row"><span>'+p.n+'<br><span class="note">'+p.who+'</span></span><button class="btn ghost sm" data-act="join" data-id="'+i+'">加入</button></div>';});
+  if(S.party.length)h+='<div class="msg good">已組隊，下次探路會自動帶著夥伴一起走。</div>';
+  return h;
+}
+function panelMe(){
+  var st=S.settings,h=msgHtml();
+  h+='<h3 style="margin-top:0">我的成果</h3><div>'+(S.badges.length?S.badges.map(function(n){var T=null;Object.keys(THEMES).forEach(function(k){if(THEMES[k].n===n)T=THEMES[k];});return '<span class="badge">'+(T?T.e:"🏅")+' '+n+'</span>';}).join(""):'<span class="note">還沒有徽章，去「主題探路」挑一條吧。</span>')+'</div>';
+  h+='<div class="row"><span>你的付出</span><b>'+S.legs+' 段路驗證</b></div><div class="row"><span>你的收穫</span><b>🪙 '+S.coins+' ＋ 更準的地圖</b></div>';
+  h+='<div style="margin-top:6px"><button class="btn" data-act="share">📣 產生分享卡</button></div>';
+  if(S.shareOpen)h+='<canvas id="cv" width="600" height="600" aria-label="分享卡"></canvas><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="shareapp">分享</button><button class="btn ghost sm" data-act="dl">下載圖片</button><button class="btn ghost sm" data-act="copy">複製文字</button></div><div class="note">分享卡只含成就與數字，不含你的位置或移動方式。</div>';
+  h+='<h3>用探路幣兌換（合作店家提供，示範）</h3>';
+  COUPONS.forEach(function(c){h+='<div class="row"><span>'+c.n+'<br><span class="note">'+c.cost+' 🪙</span></span><button class="btn sm" data-act="redeem" data-id="'+c.id+'" '+(S.coins<c.cost?"disabled":"")+'>兌換</button></div>';});
+  if(S.redeemed.length)h+='<div class="note">已兌換：'+S.redeemed.map(function(r){return esc(r.n)+"（碼 "+r.code+"）";}).join("、")+'</div>';
+  h+='<h3>隱私與定位設定</h3><div class="warn">⚠ 待確認：以下預設值、資料保存期限與同意文字，需經法務與使用者測試確認，此處僅為示意。</div>';
+  function seg(k,label,opts){return '<div style="margin:6px 0"><div class="note">'+label+'</div><div class="seg">'+opts.map(function(o){return '<button class="btn sm ghost" style="'+(st[k]===o[0]?'background:var(--brand);color:var(--brand-ink)':'')+'" data-act="set" data-k="'+k+'" data-v="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div></div>';}
+  h+=seg("loc","定位方式",[["manual","手動打卡（預設）"],["use","使用時定位"],["off","關閉，只查路線"]]);
+  h+=seg("trail","軌跡保存",[["none","不保存（預設）"],["7","7 天"],["30","30 天"]]);
+  h+=seg("name","公開名稱",[["nick","暱稱"],["anon","匿名"]]);
+  h+=seg("showMode","讓同行夥伴看到我的移動方式",[["off","不顯示（預設）"],["on","顯示"]]);
+  h+='<div class="note">不需要提供任何健康資訊；移動方式只用來計算路線，不綁定個人身分。此原型不會真的讀取定位。</div>';
+  h+='<h3>動態</h3>'+(S.log.length?S.log.slice(0,8).map(function(l){return '<div class="note">'+esc(l.t)+'</div>';}).join(""):'<div class="note">還沒有紀錄。</div>');
+  h+='<div style="margin-top:12px"><button class="btn ghost sm" data-act="reset">重新開始</button></div>';
+  return h;
+}
+function render(){
+  drawStats();var h="",banner="";
+  if(S.walk&&S.walk.min)banner='<div class="banner"><span>⏸ 有一趟探路暫停中（'+S.walk.idx+'/'+S.walk.legs.length+'）</span><button class="btn sm" data-act="resume">接續</button></div>';
+  plannedEdges=[];
+  if(S.walk&&!S.walk.min)h=panelWalk();else h=banner+({route:panelRoute,theme:panelTheme,party:panelParty,me:panelMe}[S.tab])();
+  $("panel").innerHTML=h;
+  if(S.tab==="route"&&$("from")){$("from").value=S.route.from;$("to").value=S.route.to;}
+  drawMap();
+  if(S.shareOpen&&$("cv"))drawShare();
+}
+
+/* ---------- 分享卡 ---------- */
+function shareData(){return S.share||{e:"🧭",t:"本月探路成績",s:"一起把路探出來"};}
+function shareText(){var d=shareData();return "我在《這裡好難 GO！》"+d.s+"，拿到「"+d.t+"」！已幫大家驗證 "+S.legs+" 段路。你的順手，是別人的順路。 #這裡好難GO";}
+function drawShare(){
+  var c=$("cv"),x=c.getContext("2d"),d=shareData(),w=600;
+  var g=x.createLinearGradient(0,0,w,w);g.addColorStop(0,"#0f7a5a");g.addColorStop(1,"#1d4e89");x.fillStyle=g;x.fillRect(0,0,w,w);
+  x.textAlign="center";x.fillStyle="#fff";
+  x.font="120px system-ui,sans-serif";x.fillText(d.e,w/2,190);
+  x.font="bold 56px system-ui,'Noto Sans TC',sans-serif";x.fillText(d.t,w/2,275);
+  x.font="26px system-ui,'Noto Sans TC',sans-serif";x.globalAlpha=.9;x.fillText(d.s,w/2,320);x.globalAlpha=1;
+  x.fillStyle="rgba(255,255,255,.16)";x.fillRect(60,360,480,110);x.fillStyle="#fff";x.font="bold 40px system-ui,sans-serif";
+  x.fillText(String(S.legs),170,418);x.fillText(String(S.badges.length),300,418);x.fillText(String(S.coins),430,418);
+  x.font="18px system-ui,'Noto Sans TC',sans-serif";x.fillText("驗證路段",170,452);x.fillText("徽章",300,452);x.fillText("探路幣",430,452);
+  x.font="bold 28px system-ui,'Noto Sans TC',sans-serif";x.fillText("這裡好難 GO！",w/2,530);
+  x.font="18px system-ui,'Noto Sans TC',sans-serif";x.globalAlpha=.85;x.fillText("你的順手，是別人的順路",w/2,562);x.globalAlpha=1;
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act,id=t.dataset.id;
+  switch(a){
+    case "mode":S.mode=id;save();break;
+    case "tab":S.tab=id;S.msg=null;if(id!=="route")S.sel=null;break;
+    case "pause":S.paused=!S.paused;break;
+    case "skipday":advance(24);break;
+    case "node":S.route.to=id;if(S.route.from===id)S.route.from=id==="p1"?"p3":"p1";S.sel=null;S.tab="route";if(S.walk)S.walk.min=true;S.msg=null;break;
+    case "edge":S.sel=id;S.tab="route";if(S.walk)S.walk.min=true;S.msg=null;break;
+    case "clearsel":S.sel=null;break;
+    case "planwalk":var r=plan(S.route.from,S.route.to,S.mode);if(!r.err)startWalk(r.path,null);break;
+    case "walkedge":var e=EDGES[id];S.sel=null;startWalk([e[0],e[1]],null);break;
+    case "theme":startWalk(THEMES[id].stops,id);break;
+    case "showtheme":render();focusNodes(THEMES[id].stops);return;
+    case "arrive":S.walk.arrived=true;S.walk.scene=null;S.msg=null;break;
+    case "rate":rate(id);break;
+    case "minimize":S.walk.min=true;S.tab="route";save();break;
+    case "resume":S.walk.min=false;break;
+    case "endwalk":S.msg={c:"info",t:"已結束這趟探路，已驗證的路段都保留。"};S.walk=null;save();break;
+    case "buddy":var i=S.party.indexOf(id);if(i>=0)S.party.splice(i,1);else if(S.party.length<2)S.party.push(id);else S.msg={c:"info",t:"一次最多 2 位夥伴。"};save();break;
+    case "join":OPEN_PARTIES[+id].buddies.forEach(function(b){if(S.party.indexOf(b)<0&&S.party.length<2)S.party.push(b);});S.msg={c:"good",t:"已加入探路隊，夥伴會跟你一起走。"};save();break;
+    case "redeem":var cp=COUPONS.filter(function(c){return c.id===id;})[0];if(S.coins>=cp.cost){S.coins-=cp.cost;S.redeemed.push({n:cp.n,code:Math.random().toString(36).slice(2,8).toUpperCase()});S.msg={c:"good",t:"兌換成功：「"+cp.n+"」"};save();}break;
+    case "set":S.settings[t.dataset.k]=t.dataset.v;save();break;
+    case "share":S.shareOpen=true;break;
+    case "dl":var l=document.createElement("a");l.download="hardgo-share.png";l.href=$("cv").toDataURL("image/png");l.click();return;
+    case "copy":try{navigator.clipboard.writeText(shareText());S.msg={c:"good",t:"文字已複製，可以貼到社群。"};}catch(x){S.msg={c:"info",t:shareText()};}break;
+    case "shareapp":
+      $("cv").toBlob(function(bl){try{var f=new File([bl],"hardgo.png",{type:"image/png"});
+        if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:shareText()}).catch(function(){});
+        else if(navigator.share)navigator.share({text:shareText()}).catch(function(){});
+        else{navigator.clipboard.writeText(shareText());S.msg={c:"good",t:"此瀏覽器不支援直接分享，文字已複製，可搭配下載圖片貼文。"};render();}}catch(x){}});return;
+    case "reset":try{localStorage.removeItem(KEY);}catch(x){}S=fresh(0);break;
+  }
+  render();
+});
+document.addEventListener("change",function(e){
+  if(e.target.id==="from"){S.route.from=e.target.value;render();}
+  if(e.target.id==="to"){S.route.to=e.target.value;render();}
+});
+load();$("attr").textContent=LAYERS.osm.a;render();fitAll();loadBgRoute();
+window.__g={get S(){return S;}};
+})();
+</script>
+</body>
+</html>
